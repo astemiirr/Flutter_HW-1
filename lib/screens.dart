@@ -166,6 +166,22 @@ class _DiscoverPageState extends State<DiscoverPage> {
   }
 }
 
+String _breedCountLabel(int count) {
+  final lastTwo = count % 100;
+  final lastOne = count % 10;
+  var word = 'пород';
+
+  if (lastTwo < 11 || lastTwo > 14) {
+    if (lastOne == 1) {
+      word = 'порода';
+    } else if (lastOne >= 2 && lastOne <= 4) {
+      word = 'породы';
+    }
+  }
+
+  return '$count $word';
+}
+
 class BreedsPage extends StatelessWidget {
   const BreedsPage({
     super.key,
@@ -204,7 +220,9 @@ class BreedsPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text('${items.length} пород · выберите, чтобы узнать больше'),
+                  Text(
+                    '${_breedCountLabel(items.length)} · выберите, чтобы узнать больше',
+                  ),
                 ],
               ),
             );
