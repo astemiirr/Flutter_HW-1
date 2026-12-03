@@ -1,0 +1,11 @@
+.tools/
+.dart_tool/
+build/
+config.json
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+*.log
+.vscode/settings.json
+
