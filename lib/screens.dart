@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 
+import 'cat_api.dart';
 import 'models.dart';
 import 'widgets.dart';
 
 class DiscoverPage extends StatefulWidget {
   const DiscoverPage({
     super.key,
+    required this.api,
     required this.cat,
     required this.loading,
     required this.error,
     required this.onRetry,
     required this.onChoice,
   });
+  final CatApi api;
   final Cat? cat;
   final bool loading;
   final String? error;
@@ -26,7 +29,9 @@ class _DiscoverPageState extends State<DiscoverPage> {
   double _drag = 0;
 
   void _openDetails(Cat cat) => Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (context) => CatDetailsPage(cat: cat)),
+    MaterialPageRoute(
+      builder: (context) => CatDetailsPage(cat: cat, api: widget.api),
+    ),
   );
 
   @override
@@ -236,9 +241,69 @@ class BreedsPage extends StatelessWidget {
   }
 }
 
-class CatDetailsPage extends StatelessWidget {
-  const CatDetailsPage({super.key, required this.cat});
+class CatDetailsPage extends StatefulWidget {
+  const CatDetailsPage({super.key, required this.cat, required this.api});
   final Cat cat;
+  final CatApi api;
+
+  @override
+  State<CatDetailsPage> createState() => _CatDetailsPageState();
+}
+
+class _CatDetailsPageState extends State<CatDetailsPage> {
+  late Breed _breed;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _breed = widget.cat.breed;
+    _loadDetails();
+  }
+
+  Future<void> _loadDetails() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final breeds = await widget.api.fetchBreeds();
+      if (!mounted) return;
+      for (final breed in breeds) {
+        final original = widget.cat.breed;
+        if (breed.id != original.id) {
+          continue;
+        }
+        setState(() {
+          _breed = Breed(
+            id: original.id,
+            name: original.name,
+            description: original.description,
+            origin: original.origin.isEmpty ? breed.origin : original.origin,
+            temperament: original.temperament.isEmpty
+                ? breed.temperament
+                : original.temperament,
+            lifeSpan: original.lifeSpan.isEmpty
+                ? breed.lifeSpan
+                : original.lifeSpan,
+            facts: {...breed.facts, ...original.facts},
+          );
+        });
+        break;
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error is CatApiException
+            ? error.message
+            : 'Не получилось загрузить дополнительные сведения.';
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -250,10 +315,55 @@ class CatDetailsPage extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(24),
-              child: CatPhoto(url: cat.imageUrl, label: cat.breed.name),
+              child: CatPhoto(
+                url: widget.cat.imageUrl,
+                label: widget.cat.breed.name,
+              ),
             ),
             const SizedBox(height: 24),
-            BreedInformation(breed: cat.breed),
+            if (_loading) ...[
+              const Row(
+                children: [
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(child: Text('Дополняем сведения…')),
+                ],
+              ),
+              const SizedBox(height: 20),
+            ],
+            if (_error != null) ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xfff9e9df),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Показаны исходные сведения'),
+                    const SizedBox(height: 6),
+                    Text(_error!),
+                    const SizedBox(height: 6),
+                    Semantics(
+                      identifier: 'retry_button',
+                      child: TextButton.icon(
+                        key: const Key('details_retry_button'),
+                        onPressed: _loadDetails,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Повторить'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+            BreedInformation(breed: _breed),
           ],
         ),
       ),

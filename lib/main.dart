@@ -168,6 +168,7 @@ class _CatTinderAppState extends State<CatTinderApp> {
             TickerMode(
               enabled: _tab == 0,
               child: DiscoverPage(
+                api: _api,
                 cat: _cat,
                 loading: _catLoading,
                 error: _catError,

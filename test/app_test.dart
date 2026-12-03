@@ -6,6 +6,7 @@ import 'package:cat_tinder/cat_api.dart';
 import 'package:cat_tinder/main.dart';
 import 'package:cat_tinder/models.dart';
 import 'package:cat_tinder/screens.dart';
+import 'package:cat_tinder/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -256,6 +257,166 @@ void main() {
     expect(api.catCalls, 1);
   });
 
+  testWidgets(
+    'детали дополняют факты только той же породы, сохраняя кота и фото',
+    (tester) async {
+      final api = FakeCatApi();
+      final pending = Completer<List<Breed>>();
+      api.breedResults.add(() => pending.future);
+      await tester.pumpWidget(CatTinderApp(api: api));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('cat_breed_name')));
+      await tester.tap(find.byKey(const Key('cat_breed_name')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Дополняем сведения…'), findsOneWidget);
+      expect(find.text(firstBreed.description), findsOneWidget);
+
+      pending.complete([
+        const Breed(
+          id: 'other',
+          name: 'Abyssinian',
+          description: 'Другая порода с похожим названием.',
+          facts: {'Вес, кг': '99'},
+        ),
+        const Breed(
+          id: 'abys',
+          name: 'Название из каталога',
+          description: 'Описание из каталога.',
+          facts: {
+            'Вес, кг': '3–5',
+            'Активность (0–5)': '1',
+            'История': 'История породы из каталога.',
+          },
+        ),
+      ]);
+      await tester.pumpAndSettle();
+      final details = tester.widget<CatDetailsPage>(
+        find.byType(CatDetailsPage),
+      );
+      final breed = tester
+          .widget<BreedInformation>(find.byType(BreedInformation))
+          .breed;
+      final photo = tester.widget<CatPhoto>(find.byType(CatPhoto));
+      expect(identical(details.cat, firstCat), isTrue);
+      expect(photo.url, firstCat.imageUrl);
+      expect(breed.name, firstBreed.name);
+      expect(breed.description, firstBreed.description);
+      expect(breed.facts['Вес, кг'], '3–5');
+      expect(breed.facts['Активность (0–5)'], '5');
+      expect(breed.facts['История'], 'История породы из каталога.');
+      expect(api.catCalls, 1);
+      expect(api.breedCalls, 1);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expectLikes('0');
+    },
+  );
+
+  testWidgets('отказ дополнения и повтор сохраняют исходные сведения и лайки', (
+    tester,
+  ) async {
+    final api = FakeCatApi();
+    api.breedResults.add(
+      () => Future.error(const CatApiException('Дополнение недоступно.')),
+    );
+    api.breedResults.add(
+      () => Future.value([
+        const Breed(
+          id: 'abys',
+          name: 'Abyssinian',
+          description: 'Описание породы.',
+          facts: {'Вес, кг': '3–5'},
+        ),
+      ]),
+    );
+    await tester.pumpWidget(CatTinderApp(api: api));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('like_button')));
+    await tester.tap(find.byKey(const Key('like_button')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('cat_breed_name')));
+    await tester.tap(find.byKey(const Key('cat_breed_name')));
+    await tester.pumpAndSettle();
+    expect(find.text('Дополнение недоступно.'), findsOneWidget);
+    expect(
+      tester.widget<CatPhoto>(find.byType(CatPhoto)).url,
+      firstCat.imageUrl,
+    );
+    await tester.scrollUntilVisible(
+      find.text(firstBreed.description),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text(firstBreed.description), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('details_retry_button')));
+    await tester.tap(find.byKey(const Key('details_retry_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Дополнение недоступно.'), findsNothing);
+    expect(
+      tester
+          .widget<BreedInformation>(find.byType(BreedInformation))
+          .breed
+          .facts['Вес, кг'],
+      '3–5',
+    );
+    expect(api.catCalls, 2);
+    expect(api.breedCalls, 2);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expectLikes('1');
+    expect(find.text(firstBreed.name), findsOneWidget);
+  });
+
+  testWidgets(
+    'без точного ID остаются исходные сведения, поздний ответ безопасен',
+    (tester) async {
+      final api = FakeCatApi();
+      api.breedResults.add(
+        () => Future.value([
+          const Breed(
+            id: 'ABYS',
+            name: 'Abyssinian',
+            description: 'ID не совпадает.',
+            facts: {'Вес, кг': '99'},
+          ),
+        ]),
+      );
+      await tester.pumpWidget(CatTinderApp(api: api));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('cat_breed_name')));
+      await tester.tap(find.byKey(const Key('cat_breed_name')));
+      await tester.pumpAndSettle();
+      expect(
+        identical(
+          tester.widget<BreedInformation>(find.byType(BreedInformation)).breed,
+          firstBreed,
+        ),
+        isTrue,
+      );
+      expect(find.byKey(const Key('details_retry_button')), findsNothing);
+      expect(find.text('Дополняем сведения…'), findsNothing);
+      expect(api.breedCalls, 1);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      final pending = Completer<List<Breed>>();
+      api.breedResults.add(() => pending.future);
+      await tester.ensureVisible(find.byKey(const Key('cat_breed_name')));
+      await tester.tap(find.byKey(const Key('cat_breed_name')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      pending.complete([firstBreed]);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(api.closed, isFalse);
+      expect(api.catCalls, 1);
+      expectLikes('0');
+    },
+  );
+
   testWidgets('каталог, его детали и вкладки сохраняют кота и лайки', (
     tester,
   ) async {
@@ -318,6 +479,7 @@ void main() {
         MaterialApp(
           home: CatDetailsPage(
             cat: Cat(id: 'mcoo', imageUrl: firstCat.imageUrl, breed: breed),
+            api: FakeCatApi(),
           ),
         ),
       );
