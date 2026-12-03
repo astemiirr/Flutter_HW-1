@@ -1,0 +1,10 @@
+{
+  "name": "Мур — Кототиндер",
+  "short_name": "Мур",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FAF6EE",
+  "theme_color": "#FAF6EE",
+  "description": "Коты, лайки и каталог пород TheCatAPI.",
+  "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}]
+}

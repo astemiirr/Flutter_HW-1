@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -e
+project_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
+export PATH="$project_dir/.tools/flutter/bin:$PATH"
+export PUB_CACHE="$project_dir/.tools/pub-cache"
+export XDG_CONFIG_HOME="$project_dir/.tools/config"
+export XDG_CACHE_HOME="$project_dir/.tools/cache"
+export TMPDIR="$project_dir/.tools/tmp"
+export FLUTTER_SUPPRESS_ANALYTICS=true
+mkdir -p "$PUB_CACHE" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$TMPDIR"
+if [[ -f "$project_dir/.tools/android-env.sh" ]]; then
+  source "$project_dir/.tools/android-env.sh"
+fi
+if [[ -x "$project_dir/.tools/flutter/bin/flutter" ]]; then
+  exec "$project_dir/.tools/flutter/bin/flutter" --suppress-analytics --no-version-check "$@"
+fi
+exec flutter --suppress-analytics --no-version-check "$@"

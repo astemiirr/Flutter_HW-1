@@ -9,3 +9,5 @@ android/key.properties
 *.log
 .vscode/settings.json
 
+.idea/
+*.iml
