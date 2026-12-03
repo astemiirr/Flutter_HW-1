@@ -25,6 +25,8 @@ class Breed {
       'origin',
       'temperament',
       'life_span',
+      'species_id',
+      'reference_image_id',
     };
     final facts = <String, String>{};
     for (final entry in json.entries) {
@@ -108,6 +110,8 @@ String _optionalString(Map<String, dynamic> json, String key) {
 
 const _labels = {
   'alt_names': 'Другие названия',
+  'breed_group': 'Группа пород',
+  'history': 'История',
   'adaptability': 'Адаптивность (0–5)',
   'affection_level': 'Ласковость (0–5)',
   'child_friendly': 'Отношение к детям (0–5)',
@@ -136,5 +140,4 @@ const _labels = {
   'cfa_url': 'CFA',
   'country_code': 'Код страны',
   'country_codes': 'Коды стран',
-  'reference_image_id': 'Идентификатор изображения',
 };

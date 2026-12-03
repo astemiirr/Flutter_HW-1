@@ -16,6 +16,10 @@ const breedJson = {
   'life_span': '14 - 15',
   'weight': {'metric': '3 - 5', 'imperial': '7 - 10'},
   'energy_level': 5,
+  'species_id': 1,
+  'reference_image_id': 'test-reference-image',
+  'breed_group': 'Shorthair',
+  'history': 'An old breed with a documented history.',
   'wikipedia_url': 'https://en.wikipedia.org/wiki/Abyssinian_cat',
 };
 
@@ -52,6 +56,13 @@ void main() {
     expect(cat.breed.facts['Вес, фунты'], '7 - 10');
     expect(cat.breed.facts['Активность (0–5)'], '5');
     expect(cat.breed.facts['Wikipedia'], breedJson['wikipedia_url']);
+    expect(cat.breed.facts['Группа пород'], breedJson['breed_group']);
+    expect(cat.breed.facts['История'], breedJson['history']);
+    expect(cat.breed.facts.values, isNot(contains('1')));
+    expect(
+      cat.breed.facts.values,
+      isNot(contains(breedJson['reference_image_id'])),
+    );
   });
 
   test('Модель отвергает неверный тип обязательного поля', () {

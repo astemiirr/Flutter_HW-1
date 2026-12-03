@@ -288,6 +288,63 @@ void main() {
     expect(api.catCalls, 2);
   });
 
+  testWidgets(
+    'каталог показывает четыре характеристики, кот — полные сведения',
+    (tester) async {
+      const breed = Breed(
+        id: 'mcoo',
+        name: 'Maine Coon',
+        description: 'Крупная длинношёрстная кошка.',
+        origin: 'United States',
+        lifeSpan: '12–15',
+        temperament: 'Friendly',
+        facts: {
+          'Вес, кг': '5–8',
+          'Активность (0–5)': '3',
+          'Группа пород': 'Long-haired',
+          'История': 'Порода происходит из штата Мэн.',
+        },
+      );
+      await tester.pumpWidget(
+        const MaterialApp(home: BreedDetailsPage(breed: breed)),
+      );
+      expect(find.text(breed.description), findsOneWidget);
+      expect(find.byType(SelectableText), findsNWidgets(4));
+      expect(find.text('Вес, кг'), findsOneWidget);
+      expect(find.text('Активность (0–5)'), findsNothing);
+      expect(find.text('История'), findsNothing);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CatDetailsPage(
+            cat: Cat(id: 'mcoo', imageUrl: firstCat.imageUrl, breed: breed),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('История'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('История'), findsOneWidget);
+      expect(find.text('Активность (0–5)'), findsOneWidget);
+      expect(find.text('Группа пород'), findsOneWidget);
+      expect(find.text(breed.facts['История']!), findsOneWidget);
+    },
+  );
+
+  testWidgets('для неизвестных характеристик каталог пишет «Не указано»', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: BreedDetailsPage(breed: secondBreed)),
+    );
+    expect(find.byType(SelectableText), findsNWidgets(3));
+    expect(find.text('Не указано'), findsNWidgets(2));
+    expect(find.text('Вес, кг'), findsNothing);
+  });
+
   testWidgets('ошибка каталога имеет повтор и не сбрасывает знакомство', (
     tester,
   ) async {

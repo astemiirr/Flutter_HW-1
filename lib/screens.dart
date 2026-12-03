@@ -119,10 +119,11 @@ class _DiscoverPageState extends State<DiscoverPage> {
                       key: const Key('dislike_button'),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 52),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                       onPressed: () => widget.onChoice(false),
-                      icon: const Icon(Icons.close),
-                      label: const Text('Пропустить'),
+                      icon: const Icon(Icons.close, size: 20),
+                      label: const Text('Пропуск'),
                     ),
                   ),
                 ),
@@ -135,10 +136,11 @@ class _DiscoverPageState extends State<DiscoverPage> {
                       key: const Key('like_button'),
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xffb64f3c),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                       onPressed: () => widget.onChoice(true),
-                      icon: const Icon(Icons.favorite_border),
-                      label: const Text('Нравится'),
+                      icon: const Icon(Icons.favorite_border, size: 20),
+                      label: const Text('Лайк'),
                     ),
                   ),
                 ),
@@ -240,7 +242,7 @@ class CatDetailsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Знакомство поближе')),
+    appBar: AppBar(title: const Text('О коте')),
     body: SafeArea(
       child: ContentWidth(
         child: ListView(
@@ -270,7 +272,7 @@ class BreedDetailsPage extends StatelessWidget {
       child: ContentWidth(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          children: [BreedInformation(breed: breed)],
+          children: [BreedInformation(breed: breed, compact: true)],
         ),
       ),
     ),
@@ -278,19 +280,36 @@ class BreedDetailsPage extends StatelessWidget {
 }
 
 class BreedInformation extends StatelessWidget {
-  const BreedInformation({super.key, required this.breed});
+  const BreedInformation({
+    super.key,
+    required this.breed,
+    this.compact = false,
+  });
   final Breed breed;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final facts = <String, String>{
-      if (breed.origin.isNotEmpty) 'Происхождение': breed.origin,
-      if (breed.lifeSpan.isNotEmpty)
-        'Продолжительность жизни': '${breed.lifeSpan} лет',
-      if (breed.temperament.isNotEmpty) 'Характер': breed.temperament,
-      ...breed.facts,
-    };
+    final weight = breed.facts['Вес, кг'];
+    final facts = compact
+        ? <String, String>{
+            'Происхождение': breed.origin.isEmpty ? 'Не указано' : breed.origin,
+            'Продолжительность жизни': breed.lifeSpan.isEmpty
+                ? 'Не указано'
+                : '${breed.lifeSpan} лет',
+            'Характер': breed.temperament.isEmpty
+                ? 'Не указано'
+                : breed.temperament,
+            if (weight != null && weight.isNotEmpty) 'Вес, кг': weight,
+          }
+        : <String, String>{
+            if (breed.origin.isNotEmpty) 'Происхождение': breed.origin,
+            if (breed.lifeSpan.isNotEmpty)
+              'Продолжительность жизни': '${breed.lifeSpan} лет',
+            if (breed.temperament.isNotEmpty) 'Характер': breed.temperament,
+            ...breed.facts,
+          };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
